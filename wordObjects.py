@@ -158,7 +158,6 @@ class wordList:
     
     #returns the definitions for a specific word as a numbered list
     def _definitions(self, word):
-        word = word.strip().lower()
         
         #return each definition for a given word with its i value
         return [(i, definition) for i, definition in enumerate(self.__wordList[word])]
@@ -444,23 +443,33 @@ class frontEnd:
                     elif selection == 7:
                         self._listCheck()
                         
+                        print('\n')
                         for word in self._currentList.words:
                             print(word)
 
-
-                    #print out definitions of word
-                    elif selection == 9:
+                    
+                    #print out definitions
+                    elif selection == 8:
                         self._listCheck()
+                        self._emptyListCheck()
 
-                        word = input("What word does the definition belong to? ")
+                        word = input("Which word do you want defined? ")
+                        self._fieldCheck(word)
 
-                        output = self._currentList._definitions(word)
+                        word = word.strip().lower()
+                        self._missingDefinitionsCheck(word)
 
-                        for index, definition in output:
-                            print(f"{index+1}: {definition}")
+                        print('\n')
+                        for index,definition in self._currentList._definitions(word):
+                            print(definition)
 
 
-                    elif selection == 11:
+
+                    #elif selection == 9:
+
+
+
+                    elif selection == 13:
                         continue
 
 
