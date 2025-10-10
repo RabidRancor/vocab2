@@ -41,8 +41,6 @@ class wordList:
 
         word = word.strip().lower()
 
-        if not word:
-            raise ValueError("Input should not be empty")
         if word in self.__wordList:
             raise ValueError("Entry already exists for this word")
         
@@ -222,31 +220,6 @@ class frontEnd:
         self._currentList = None
 
 
-    def _options(self):
-
-        '''
-        Prints available options for the CLI tool
-        '''
-
-        print(f'''
-              1: Start list
-              2: Import from .json
-              3: Export to .json
-              4: Add word
-              5: Add definition to word
-              6: Add example to definition
-              7: Show words
-              8: Show definitions of word
-              9: Show examples of definition
-              10: Delete word
-              11: Delete definition
-              12: Delete example
-              13: Show options again
-              14: Exit program
-              ''')
-
-
-
     def _makeList(self):
         '''
         If there isn't a list already in use, creates a new instance and passes it to the frontEnd to use
@@ -262,11 +235,36 @@ class frontEnd:
     def _listCheck(self):
 
         '''
-        To avoid redundancy, this method checks for the falsiness of the list to avoid errors
+        To avoid redundancy, this method checks if the list is initialized
         '''
 
-        if not self._currentList:
-            raise ValueError("List is currently empty or not initialized")
+        if self._currentList == None:
+            raise ValueError("List is not initialized")
+
+
+
+    def _wordCheck(self, word):
+
+        '''
+        To avoid redundancy, this method checks if the list is initialized and word is not empty
+        '''
+
+        self._listCheck()
+
+        if not word.strip():
+            raise ValueError("Word field must not be empty")
+        
+
+
+    def _definitionCheck(self, word, definition):
+
+        '''To avoid, redundancy, this method checks if list is initialized, word is non-empty, and definition is non-empty'''
+
+        self._listCheck()
+        self._wordCheck(word)
+
+        if not definition.strip():
+            raise ValueError("Definition field must not be empty")
 
 
 
@@ -295,6 +293,34 @@ class frontEnd:
     
 
 
+
+
+    def _options(self):
+
+        '''
+        Prints available options for the CLI tool
+        '''
+
+        print(f'''
+              1: Start list
+              2: Import from .json
+              3: Export to .json
+              4: Add word
+              5: Add definition to word
+              6: Add example to definition
+              7: Show words
+              8: Show definitions of word
+              9: Show examples of definition
+              10: Delete word
+              11: Delete definition
+              12: Delete example
+              13: Show options again
+              14: Exit program
+              ''')
+
+
+
+
     def _main(self):
 
         howManyOptions = 14
@@ -304,18 +330,20 @@ class frontEnd:
             self._options()
 
             try:
-                #if user input is a valid integer between 1 and 6
+                #if user input is a valid integer between 1 and 14
                 selection = input(("Make a selection: ")).strip()
                 if (selection.isdigit() and int(selection) in range(1,howManyOptions+1)):
 
                     selection = int(selection)
 
 
+                    #initialize list
                     if selection == 1:
                         self._currentList = self._makeList()
                         print("List successfully created")
-                    
 
+
+                    #export to json
                     elif selection == 3:
                         self._listCheck()
 
@@ -324,16 +352,28 @@ class frontEnd:
                             print("List successfully exported")
 
 
+                    #add word
                     elif selection == 4:
                         
                         if self._currentList == None:
                             raise ValueError("List is not initialized")
 
                         word = input("What word do you want to add? ")
+
+                        self._wordCheck(word)
+
                         if self._currentList._addWord(word):
                             print(f"{word} succesfully added")
 
-                        
+
+                    #add definition to word
+                    elif selection == 5:
+                        self._listCheck()
+
+                        word = input("What word would you like to define for")
+
+
+                    #print out words
                     elif selection == 7:
                         self._listCheck()
                         
@@ -341,6 +381,7 @@ class frontEnd:
                             print(word)
 
 
+                    #print out definitions of word
                     elif selection == 9:
                         self._listCheck()
 
@@ -352,14 +393,13 @@ class frontEnd:
                             print(f"{index+1}: {definition}")
 
 
-
-
                     elif selection == 11:
                         continue
 
+
                     else:
                         exit()
-                
+
 
                 else:
                     print('Invalid Input')
