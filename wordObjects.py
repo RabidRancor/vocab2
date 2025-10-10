@@ -28,6 +28,11 @@ class wordList:
     #good for evaluating the truthiness/falsiness of the wordList
     def __bool__(self):
         return bool(self.__wordList)
+    
+
+    #allows me to call the class object by key
+    def __getitem__(self, key):
+        return self.__wordList[key]
 
 
 
@@ -38,11 +43,6 @@ class wordList:
            - Inputs are non-empty
            - Word is unique
         '''
-
-        word = word.strip().lower()
-
-        if word in self.__wordList:
-            raise ValueError("Entry already exists for this word")
         
         self.__wordList[word] = {}
         return True
@@ -78,19 +78,8 @@ class wordList:
         - Word is in dictionary
         - Definition is unique
         '''
-
-        word = word.strip().lower()
-        definition = definition.strip().lower()
-
-        if not (word and definition):
-            raise ValueError("Input should not be empty")
-        if word not in self.__wordList:
-            raise ValueError("Word not in dictionary")
-        if definition in self.__wordList[word]:
-            raise ValueError("Definition already exists for this word")
         
         self.__wordList[word][definition] = []
-        return True
 
 
 
@@ -128,23 +117,7 @@ class wordList:
         - The example is unique
         '''
 
-        word = word.strip().lower()
-        definition = definition.strip().lower()
-        example = example.strip().lower()
-
-        if not (word and definition and example):
-            raise ValueError("Input should not be empty")
-        if word not in self.__wordList:
-            raise ValueError("Word not in dictionary")
-        if definition not in self.__wordList[word]:
-            raise ValueError("Definition does not exist for word")
-        if example in self.__wordList[word][definition]:
-            raise ValueError("Example already exists for word definition")
-
-
         self.__wordList[word][definition].append(example)
-        return True
-
     
 
     def _removeExample(self, word, definition, example):
@@ -186,13 +159,6 @@ class wordList:
     #returns the definitions for a specific word as a numbered list
     def _definitions(self, word):
         word = word.strip().lower()
-
-        if not self.__wordList:
-            raise ValueError("List is currently empty")
-        if not word:
-            raise ValueError("Input should not be empty")
-        if word not in self.__wordList:
-            raise ValueError("Word not in dictionary")
         
         #return each definition for a given word with its i value
         return [(i, definition) for i, definition in enumerate(self.__wordList[word])]
@@ -222,13 +188,15 @@ class frontEnd:
 
     def _makeList(self):
         '''
-        If there isn't a list already in use, creates a new instance and passes it to the frontEnd to use
+        Creates a list (from scratch) for the current session if there isn't already one in use
         '''
 
         if self._currentList:
             raise ValueError("Already a list in use")
         
-        return wordList()
+        self._currentList = wordList()
+        print("List successfully created")
+
 
 
 
@@ -240,57 +208,168 @@ class frontEnd:
 
         if self._currentList == None:
             raise ValueError("List is not initialized")
-
-
-
-    def _wordCheck(self, word):
-
-        '''
-        To avoid redundancy, this method checks if the list is initialized and word is not empty
-        '''
-
-        self._listCheck()
-
-        if not word.strip():
-            raise ValueError("Word field must not be empty")
         
 
 
-    def _definitionCheck(self, word, definition):
-
-        '''To avoid, redundancy, this method checks if list is initialized, word is non-empty, and definition is non-empty'''
-
-        self._listCheck()
-        self._wordCheck(word)
-
-        if not definition.strip():
-            raise ValueError("Definition field must not be empty")
+    def _emptyListCheck(self):
+        if not self._currentList:
+            raise ValueError("List is empty")
 
 
 
-    def _exportJSON(self, filename, data):
+    def _fieldCheck(self, field):
+
+        '''
+        To avoid redundancy, this method checks if the input field is not empty
+        '''
+
+        if not field.strip():
+            raise ValueError("Field must not be empty")
+        
+
+
+    def _missingWordCheck(self, word):
+
+        '''
+        To reduce redundancy, this method checks if the desired word exists yet
+        '''
+
+
+        if word not in self._currentList:
+            raise ValueError("Word not found in dictionary")
+        
+
+    
+    def _missingDefinitionsCheck(self, word):
+
+        '''
+        To reduce redundancy, this method checks if the word exists and has any associated definitions
+        '''
+        self._missingWordCheck(word)
+
+        if not self._currentList[word]:
+            raise ValueError("Word has no definitions")
+        
+
+    #num = passed index, upper = # of definitions + 1
+    def _validNumCheck(self, num, upper):
+
+        '''
+        To reduce redundancy, this method checks if the user's chosen number makes sense
+        '''
+        if not num.isdigit() or int(num)-1 not in range(upper):
+            raise ValueError("Invalid input")
+
+
+
+    def _exportJSON(self):
 
         '''
         "Dumps" the list into a JSON file for storage or safe-keeping
         '''
 
+        self._listCheck()
 
-        filename=filename.strip()
-        if not filename:
-            raise ValueError("Empty file name")
-        
-        if not data:
-            raise ValueError("No list to export")
+        filename = input("What would you like to call the file? ").strip()
+        self._fieldCheck(filename)
         
         if not filename.endswith('.json'):
             filename += '.json'
         
         #had to convert the wordList to dict to allow JSON to serialize it
         with open(filename, 'w') as file:
-            json.dump(data.exportFormat, file, indent=4)
+            json.dump(self._currentList.exportFormat, file, indent=4)
 
-        return True
+        print("File successfully exported")
+
     
+
+
+    def _addWordToList(self):
+
+        '''
+        Uses defensive programming (return statements and errors) to handle inputs from the user for which word to add
+        '''
+
+        self._listCheck()
+
+        word = input("What word do you want to add? ")
+        self._fieldCheck(word)
+
+        word=word.strip().lower()
+        if word in self._currentList:
+            raise ValueError("Word already found in list")
+
+        self._currentList._addWord(word)
+
+        print("Word succesfully added")
+
+
+
+    def _addDefinitionToWord(self):
+
+        '''
+        If user inputs correctly, will add a definition to the word of your choice
+        '''
+
+        self._listCheck()
+        self._emptyListCheck()
+
+        word = input("What word would you like to define for? ")
+        self._fieldCheck(word)
+
+        word = word.strip().lower()
+        self._missingWordCheck(word)
+
+        definition = input("Type in the definition you wish to add: ")
+        self._fieldCheck(definition)
+
+        definition = definition.strip().lower()
+
+        if definition in self._currentList[word]:
+            raise ValueError("Definition already exists for this word")
+        
+
+        self._currentList._addDefinition(word,definition)
+        print("Definition successfully added")
+
+
+
+    def _addExampleToDefinition(self):
+
+        '''
+        If user inputs correctly, will add an example to the word definition of your choice
+        '''
+
+        self._listCheck()
+        self._emptyListCheck()
+
+        word = input("What word would you like to define for? ")
+        self._fieldCheck(word)
+
+        word = word.strip().lower()
+        self._missingDefinitionsCheck(word)
+
+        for index, definition in self._currentList._definitions(word):
+            print(f"{index+1}: {definition}")
+
+        choice = input("What definition does this example belong to? ").strip()
+        self._validNumCheck(choice, len(self._currentList._definitions(word)))
+
+
+        #if the user inputs i+1, this takes that and finds the definition string at i, and the definition is the second element of a tuple
+        key = list(self._currentList._definitions(word))[int(choice)-1][1]
+
+        example = input("Type out your example: ")
+        self._fieldCheck(example)
+        example = example.strip()
+
+        if example in self._currentList[word][key]:
+            raise ValueError("Example already exists for word definition")
+        
+        self._currentList._addExample(word, key, example)
+        print("Example successfully added")
+
 
 
 
@@ -339,38 +418,26 @@ class frontEnd:
 
                     #initialize list
                     if selection == 1:
-                        self._currentList = self._makeList()
-                        print("List successfully created")
+                        self._makeList()
 
 
                     #export to json
                     elif selection == 3:
-                        self._listCheck()
-
-                        filename = input("What would you like to call the file? ")
-                        if self._exportJSON(filename, self._currentList):
-                            print("List successfully exported")
+                        self._exportJSON()
 
 
                     #add word
                     elif selection == 4:
-                        
-                        if self._currentList == None:
-                            raise ValueError("List is not initialized")
-
-                        word = input("What word do you want to add? ")
-
-                        self._wordCheck(word)
-
-                        if self._currentList._addWord(word):
-                            print(f"{word} succesfully added")
+                        self._addWordToList()
 
 
                     #add definition to word
                     elif selection == 5:
-                        self._listCheck()
+                        self._addDefinitionToWord()
 
-                        word = input("What word would you like to define for")
+
+                    elif selection == 6:
+                        self._addExampleToDefinition()
 
 
                     #print out words
@@ -410,7 +477,7 @@ class frontEnd:
                 print(error)
 
 
-            print(f"\n{'-'*40}")
+            print(f"\n{'-'*50}")
                     
                 
             
