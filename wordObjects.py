@@ -120,6 +120,7 @@ class wordList:
         self.__wordList[word][definition].append(example)
     
 
+
     def _removeExample(self, word, definition, example):
 
         '''
@@ -171,6 +172,10 @@ class wordList:
         return self.__wordList
     
 
+    def importList(self, importDict):
+        self.__wordList = importDict
+    
+
 
 
 
@@ -211,6 +216,11 @@ class frontEnd:
 
 
     def _emptyListCheck(self):
+
+        '''
+        Simply checks if the list is falsy (None or empty dictionary)
+        '''
+
         if not self._currentList:
             raise ValueError("List is empty")
 
@@ -223,7 +233,7 @@ class frontEnd:
         '''
 
         if not field.strip():
-            raise ValueError("Field must not be empty")
+            raise ValueError("Returning to options")
         
 
 
@@ -258,6 +268,66 @@ class frontEnd:
         '''
         if not num.isdigit() or int(num)-1 not in range(upper):
             raise ValueError("Invalid input")
+        
+
+    #checks that the file being 
+    def _formatCheck(self, jsonData):
+
+        '''
+        Makes sure the imported JSON data is compatible with data structure
+        '''
+
+        #internet seems to prefer isinstance over type, so i used it
+        if not isinstance(jsonData, dict):
+            raise ValueError("Imported JSON data is not a dictionary at its highest level")
+        
+
+        for word, definitions in jsonData.items():
+
+            #entry with definitions but no word
+            if not word:
+                raise ValueError("Empty word field found")
+
+            #entries where the definitions arent store as a dict
+            if not isinstance(definitions, dict):
+                raise ValueError(f"Definitions for {word} not stored as dictionary")
+
+            #word with definitions found
+            for definition, examples in definitions.items():
+                
+                #entries where examples have no definition
+                if not definition and examples:
+                    raise ValueError(f"Empty definition(s) for {word}")
+
+                #examples must be stored as list
+                if not isinstance(examples, list):
+                    raise ValueError("Examples not stored as list")
+
+
+
+    def _importJSON(self):
+        '''
+        Loads a JSON file into an internal wordList object
+        '''
+
+        self._makeList()
+        
+        filename = input("what is the name of the file? ").strip()
+        self._fieldCheck(filename)
+
+
+        #apparently, uppercase .JSON could break this, so had to send it to a lowercase version
+        if not filename.lower().endswith('.json'):
+            filename+='.json'
+
+        with open(filename, 'r') as file:
+            temp = json.load(file)
+
+
+        self._formatCheck(temp)
+        
+        self._currentList.importList(temp)
+
 
 
 
@@ -320,17 +390,19 @@ class frontEnd:
         word = word.strip().lower()
         self._missingWordCheck(word)
 
-        definition = input("Type in the definition you wish to add: ")
-        self._fieldCheck(definition)
+        while True:
 
-        definition = definition.strip().lower()
+            definition = input("Type in the definition you wish to add: ")
+            self._fieldCheck(definition)
 
-        if definition in self._currentList[word]:
-            raise ValueError("Definition already exists for this word")
-        
+            definition = definition.strip().lower()
 
-        self._currentList._addDefinition(word,definition)
-        print("Definition successfully added")
+            if definition in self._currentList[word]:
+                raise ValueError("Definition already exists for this word")
+            
+
+            self._currentList._addDefinition(word,definition)
+            print("Definition successfully added")
 
 
 
@@ -359,15 +431,17 @@ class frontEnd:
         #if the user inputs i+1, this takes that and finds the definition string at i, and the definition is the second element of a tuple
         key = list(self._currentList._definitions(word))[int(choice)-1][1]
 
-        example = input("Type out your example: ")
-        self._fieldCheck(example)
-        example = example.strip()
 
-        if example in self._currentList[word][key]:
-            raise ValueError("Example already exists for word definition")
-        
-        self._currentList._addExample(word, key, example)
-        print("Example successfully added")
+        while True:
+            example = input("Type out your example: ")
+            self._fieldCheck(example)
+            example = example.strip()
+
+            if example in self._currentList[word][key]:
+                raise ValueError("Example already exists for word definition")
+            
+            self._currentList._addExample(word, key, example)
+            print("Example successfully added")
 
 
 
@@ -380,6 +454,8 @@ class frontEnd:
         '''
 
         print(f'''
+              To return to options, leave input field empty
+
               1: Start list
               2: Import from .json
               3: Export to .json
@@ -392,8 +468,7 @@ class frontEnd:
               10: Delete word
               11: Delete definition
               12: Delete example
-              13: Show options again
-              14: Exit program
+              13: Exit program
               ''')
 
 
@@ -401,7 +476,7 @@ class frontEnd:
 
     def _main(self):
 
-        howManyOptions = 14
+        howManyOptions = 13
 
         while True:
 
@@ -419,6 +494,10 @@ class frontEnd:
                     if selection == 1:
                         self._makeList()
 
+                    #import from json
+                    elif selection == 2:
+                        self._importJSON()
+
 
                     #export to json
                     elif selection == 3:
@@ -434,7 +513,7 @@ class frontEnd:
                     elif selection == 5:
                         self._addDefinitionToWord()
 
-
+                    #add example to definition
                     elif selection == 6:
                         self._addExampleToDefinition()
 
@@ -469,10 +548,6 @@ class frontEnd:
 
 
 
-                    elif selection == 13:
-                        continue
-
-
                     else:
                         exit()
 
@@ -482,7 +557,7 @@ class frontEnd:
 
 
             #used for printing error codes defined from within the wordList class object
-            except(ValueError) as error:
+            except(ValueError, FileNotFoundError) as error:
                 print(error)
 
 
